@@ -1,0 +1,72 @@
+{
+  "widgets": [
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "CI/CD - Tiempo de Build (segundos) y Cobertura JaCoCo (%)",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 300,
+        "metrics": [
+          ["DOY0101/MicroservicioClientes", "BuildDurationSeconds", "Service", "cliente-app"],
+          ["DOY0101/MicroservicioClientes", "TestCoveragePercent", "Service", "cliente-app"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 0,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Disponibilidad del Servicio y Pruebas de Aceptacion",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 300,
+        "metrics": [
+          ["DOY0101/MicroservicioClientes", "ServiceAvailability", "Service", "cliente-app"],
+          ["DOY0101/MicroservicioClientes", "AcceptanceTestsPassed", "Service", "cliente-app"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Kubernetes / Istio - Latencia HTTP (ms) y Errores 5xx",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 60,
+        "metrics": [
+          ["DOY0101/MicroservicioClientes", "HttpLatencyMs", "Service", "cliente-app"],
+          ["DOY0101/MicroservicioClientes", "Http5xxErrors", "Service", "cliente-app"]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 6,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "EKS Container Insights - CPU y Memoria de Pods",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 60,
+        "metrics": [
+          ["ContainerInsights", "pod_cpu_utilization", "Namespace", "clientes-prod", "PodName", "cliente-app"],
+          ["ContainerInsights", "pod_memory_utilization", "Namespace", "clientes-prod", "PodName", "cliente-app"]
+        ]
+      }
+    }
+  ]
+}

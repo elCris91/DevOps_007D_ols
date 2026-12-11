@@ -3,13 +3,12 @@
     xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     
-    <!-- spring boot 4.0.9: la rama 3.5 ya no recibe parches de seguridad gratis y snyk encontraba vulnerabilidades criticas -->
-    <parent>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.9</version>
-        <relativePath/>
-    </parent>
+<parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.0.10</version>
+    <relativePath/>
+</parent>
     
     <groupId>Anfri</groupId>
     <artifactId>Clientes</artifactId>
