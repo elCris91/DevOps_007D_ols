@@ -109,14 +109,14 @@ jobs:
           docker run --rm \
             -v "${{ github.workspace }}:/src:ro" \
             -v "$HOME/.m2:/root/.m2:ro" \
-            aquasec/trivy:latest fs /src \
+            ghcr.io/aquasecurity/trivy:latest fs /src \
             --scanners vuln --offline-scan \
             --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Escaneo de configuracion Kubernetes y Dockerfile con Trivy Config
         run: |
           docker run --rm -v "${{ github.workspace }}:/src:ro" \
-            aquasec/trivy:latest config /src \
+            ghcr.io/aquasecurity/trivy:latest config /src \
             --severity CRITICAL --exit-code 1
 
       - name: Auditoria automatizada de cumplimiento normativo (IE13)
@@ -188,7 +188,7 @@ jobs:
       - name: Escaneo de seguridad de la imagen Docker con Trivy (bloquea criticos reparables)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:latest image "microservicio-clientes:${{ github.sha }}" \
+            ghcr.io/aquasecurity/trivy:latest image "microservicio-clientes:${{ github.sha }}" \
             --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Guardar imagen inmutable para etapas de aceptacion y Kubernetes
