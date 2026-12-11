@@ -7,3 +7,7 @@ target
 .env
 .env.*
 compose.yaml
+k8s
+monitoring
+scripts
+docs
