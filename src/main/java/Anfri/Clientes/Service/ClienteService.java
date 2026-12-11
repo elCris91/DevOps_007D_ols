@@ -1,11 +1,11 @@
 package Anfri.Clientes.Service;
 
 import Anfri.Clientes.DTO.ClienteRequest;
+import Anfri.Clientes.Exception.ClienteNotFoundException;
 import Anfri.Clientes.Model.Cliente;
 import Anfri.Clientes.Repository.ClienteRepository;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -15,8 +15,11 @@ import java.util.List;
 @Slf4j
 public class ClienteService {
 
-    @Autowired
-    private ClienteRepository clienteRepository;
+    private final ClienteRepository clienteRepository;
+
+    public ClienteService(ClienteRepository clienteRepository) {
+        this.clienteRepository = clienteRepository;
+    }
 
     public List<Cliente> listarTodos() {
         log.info("Obteniendo lista de todos los coleccionistas");
@@ -26,7 +29,7 @@ public class ClienteService {
     public Cliente buscarPorId(Integer id) {
         log.info("Buscando cliente con ID: {}", id);
         return clienteRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Cliente no encontrado con id: " + id));
+                .orElseThrow(() -> new ClienteNotFoundException(id));
     }
 
     public Cliente crear(ClienteRequest request) {

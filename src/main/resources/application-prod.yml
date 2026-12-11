@@ -1,5 +1,5 @@
-# perfil prod, se usa cuando corre en docker y kubernetes (SPRING_PROFILES_ACTIVE=prod)
-# url, usuario y clave de la bd los pasan el compose o los secrets de k8s
+# Perfil produccion: usado en Docker y Kubernetes (SPRING_PROFILES_ACTIVE=prod)
+# URL, usuario y clave de la BD se inyectan via variables de entorno / Kubernetes Secrets
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -9,12 +9,12 @@ spring:
     console:
       enabled: false
 
-# desactivamos eureka en k8s porque el descubrimiento lo hace kubernetes/istio
+# Descubrimiento de servicios gestionado por Kubernetes + Istio Service Mesh
 eureka:
   client:
     enabled: false
 
-# exponemos health y metricas para prometheus y los probes de kubernetes
+# Exposicion de probes de Kubernetes y metricas Prometheus/CloudWatch
 management:
   endpoints:
     web:
@@ -25,3 +25,20 @@ management:
       show-details: always
       probes:
         enabled: true
+  health:
+    livenessstate:
+      enabled: true
+    readinessstate:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: prod
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+logging:
+  level:
+    Anfri.Clientes: INFO
+    org.springframework.web: WARN
