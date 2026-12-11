@@ -133,7 +133,7 @@ jobs:
 
       - name: Instalar Snyk CLI
         if: env.HAS_SNYK == 'true'
-        uses: snyk/actions/setup@master
+        uses: snyk/actions/setup@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
 
       - name: Escaneo de dependencias con Snyk (bloquea vulnerabilidades altas/criticas reparables)
         if: env.HAS_SNYK == 'true'
@@ -204,7 +204,7 @@ jobs:
 
       - name: Iniciar sesion en Docker Hub (IE7)
         if: github.event_name == 'push' && env.HAS_DOCKERHUB == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -304,13 +304,18 @@ jobs:
         run: docker load -i microservicio-clientes.tar
 
       - name: Crear cluster Kubernetes simulado (kind) (IE10)
-        uses: helm/kind-action@v1
+        uses: helm/kind-action@0b5c88445f37b7e12a2ce1ecca7805b9046a74db # v1
         with:
           cluster_name: clientes-prod-cluster
 
       - name: Instalar Istio Service Mesh en el cluster (IE12)
         run: |
-          curl -L https://istio.io/downloadIstio | ISTIO_VERSION=1.24.2 sh -
+          ISTIO_TAR="istio-1.24.2-linux-amd64.tar.gz"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            "https://github.com/istio/istio/releases/download/1.24.2/${ISTIO_TAR}" \
+            -o "${ISTIO_TAR}"
+          echo "cb509ff134ace2dac4931a06c1bdff6ece48709a84ce7175278306d49d83a7d5  ${ISTIO_TAR}" | sha256sum -c -
+          tar -xzf "${ISTIO_TAR}"
           export PATH="$PWD/istio-1.24.2/bin:$PATH"
           istioctl install --set profile=default -y
           kubectl -n istio-system rollout status deployment/istiod --timeout=180s
