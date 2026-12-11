@@ -34,3 +34,12 @@ build/
 
 ### Variables de entorno (secretos locales) ###
 .env
+k8s/01-secrets.yaml
+
+### Artefactos temporales CI/CD y evidencias locales ###
+artifacts/
+deploy-evidence/
+compliance-report.md
+cloudwatch-evidence.json
+*.tar
+istio-*/

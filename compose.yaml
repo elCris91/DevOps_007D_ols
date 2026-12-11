@@ -2,13 +2,11 @@ services:
   db:
     image: mysql:8.0
     container_name: cliente_db
-    # las claves vienen del archivo .env
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: ${MYSQL_USER}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-    # no exponemos el puerto 3306, solo la app se conecta a la bd
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
@@ -21,6 +19,7 @@ services:
   app:
     build:
       context: .
+      target: runtime
       args:
         GIT_SHA: ${GIT_SHA:-local}
     image: microservicio-clientes:${GIT_SHA:-local}
@@ -32,23 +31,72 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE}?allowPublicKeyRetrieval=true&useSSL=false
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
-    # la app parte solo cuando la bd ya esta lista
     depends_on:
       db:
         condition: service_healthy
-    # revisa que la app responda UP en /actuator/health
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 40s
-    # limite de cpu y ram para el contenedor
     deploy:
       resources:
         limits:
           cpus: "1.0"
           memory: 512M
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: cliente_prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: cliente_grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-cambiar_clave_grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+  # Perfil opcional --profile full para logging centralizado (Loki) y simulacion AWS CloudWatch (LocalStack)
+  loki:
+    image: grafana/loki:3.2.1
+    container_name: cliente_loki
+    profiles: ["full"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/local-config.yaml:ro
+    command: -config.file=/etc/loki/local-config.yaml
+    restart: unless-stopped
+
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: cliente_aws_cloudwatch_sim
+    profiles: ["full"]
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: cloudwatch,logs
+      DEFAULT_REGION: us-east-1
     restart: unless-stopped
 
 volumes:

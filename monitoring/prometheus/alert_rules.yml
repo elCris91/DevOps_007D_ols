@@ -1,0 +1,38 @@
+groups:
+  - name: microservicio-clientes-alerts
+    rules:
+      - alert: ServicioClientesCaido
+        expr: up{job="cliente-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Microservicio de Clientes fuera de servicio"
+          description: "La instancia {{ $labels.instance }} no responde en /actuator/prometheus hace mas de 30 segundos."
+
+      - alert: AltaTasaErrores5xx
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.001) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Tasa de errores HTTP 5xx superior al 5%"
+          description: "El microservicio presenta una tasa anomala de errores internos en los ultimos 5 minutos."
+
+      - alert: LatenciaAltaP95
+        expr: histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket[5m])) by (le)) > 1.0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latencia p95 superior a 1 segundo"
+          description: "El percentil 95 de tiempo de respuesta supera el SLA definido."
+
+      - alert: UsoMemoriaJVMAlto
+        expr: sum(jvm_memory_used_bytes{area="heap"}) / clamp_min(sum(jvm_memory_max_bytes{area="heap"}), 1) > 0.85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso de memoria Heap JVM superior al 85%"
+          description: "Evaluar escalado horizontal (HPA) o revision de consumo de memoria."
