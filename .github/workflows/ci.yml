@@ -95,21 +95,16 @@ jobs:
             --source=/repo --redact --verbose --no-git
 
       - name: Escaneo de dependencias Maven con Trivy (bloquea criticos reparables)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          severity: 'CRITICAL'
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" \
+            aquasec/trivy:latest fs /src \
+            --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Escaneo de configuracion Kubernetes y Dockerfile con Trivy Config
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'config'
-          scan-ref: '.'
-          severity: 'CRITICAL'
-          exit-code: '1'
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" \
+            aquasec/trivy:latest config /src \
+            --severity CRITICAL --exit-code 1
 
       - name: Auditoria automatizada de cumplimiento normativo (IE13)
         run: |
@@ -186,12 +181,10 @@ jobs:
             --format 'Imagen: {{ index .Config.Labels "org.opencontainers.image.title" }} | Commit: {{ index .Config.Labels "org.opencontainers.image.revision" }}'
 
       - name: Escaneo de seguridad de la imagen Docker con Trivy (bloquea criticos reparables)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'microservicio-clientes:${{ github.sha }}'
-          severity: 'CRITICAL'
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image "microservicio-clientes:${{ github.sha }}" \
+            --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Guardar imagen inmutable para etapas de aceptacion y Kubernetes
         run: |
@@ -306,7 +299,7 @@ jobs:
         run: docker load -i microservicio-clientes.tar
 
       - name: Crear cluster Kubernetes simulado (kind) (IE10)
-        uses: helm/kind-action@v1.10.0
+        uses: helm/kind-action@v1
         with:
           cluster_name: clientes-prod-cluster
 
