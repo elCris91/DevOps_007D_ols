@@ -65,7 +65,9 @@ class ClienteControllerIntegrationTest {
                 .andReturn();
 
         String body = created.getResponse().getContentAsString();
-        String id = body.replaceAll(".*\"id\":(\\d+).*", "$1");
+        int idStart = body.indexOf("\"id\":") + 5;
+        int idEnd = body.indexOf(',', idStart);
+        String id = body.substring(idStart, idEnd).trim();
 
         mockMvc.perform(get("/api/v1/clientes"))
                 .andExpect(status().isOk())

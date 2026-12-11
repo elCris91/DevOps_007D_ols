@@ -88,6 +88,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Configurar Java 21 y cache local de Maven
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Resolver dependencias en cache local ~/.m2 (evita rate-limit 429 en Trivy)
+        run: mvn -B dependency:resolve
+
       - name: Escaneo de secretos en repositorio con Gitleaks (bloquea si detecta fugas)
         run: |
           docker run --rm -v "${{ github.workspace }}:/repo" \
@@ -95,21 +105,19 @@ jobs:
             --source=/repo --redact --verbose --no-git
 
       - name: Escaneo de dependencias Maven con Trivy (bloquea criticos reparables)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          severity: 'CRITICAL'
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/src:ro" \
+            -v "$HOME/.m2:/root/.m2:ro" \
+            ghcr.io/aquasecurity/trivy:latest fs /src \
+            --scanners vuln --offline-scan \
+            --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Escaneo de configuracion Kubernetes y Dockerfile con Trivy Config
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: 'config'
-          scan-ref: '.'
-          severity: 'CRITICAL'
-          exit-code: '1'
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src:ro" \
+            ghcr.io/aquasecurity/trivy:latest config /src \
+            --severity CRITICAL --exit-code 1
 
       - name: Auditoria automatizada de cumplimiento normativo (IE13)
         run: |
@@ -123,17 +131,9 @@ jobs:
           name: compliance-report-${{ github.sha }}
           path: compliance-report.md
 
-      - name: Configurar Java 21 para Snyk y SonarCloud
-        if: env.HAS_SNYK == 'true' || env.HAS_SONAR == 'true'
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: maven
-
       - name: Instalar Snyk CLI
         if: env.HAS_SNYK == 'true'
-        uses: snyk/actions/setup@master
+        uses: snyk/actions/setup@11b673cfb4b0dc0d860a1323caa199d54950dcce # master
 
       - name: Escaneo de dependencias con Snyk (bloquea vulnerabilidades altas/criticas reparables)
         if: env.HAS_SNYK == 'true'
@@ -186,12 +186,10 @@ jobs:
             --format 'Imagen: {{ index .Config.Labels "org.opencontainers.image.title" }} | Commit: {{ index .Config.Labels "org.opencontainers.image.revision" }}'
 
       - name: Escaneo de seguridad de la imagen Docker con Trivy (bloquea criticos reparables)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: 'microservicio-clientes:${{ github.sha }}'
-          severity: 'CRITICAL'
-          ignore-unfixed: true
-          exit-code: '1'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            ghcr.io/aquasecurity/trivy:latest image "microservicio-clientes:${{ github.sha }}" \
+            --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Guardar imagen inmutable para etapas de aceptacion y Kubernetes
         run: |
@@ -206,7 +204,7 @@ jobs:
 
       - name: Iniciar sesion en Docker Hub (IE7)
         if: github.event_name == 'push' && env.HAS_DOCKERHUB == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -306,13 +304,18 @@ jobs:
         run: docker load -i microservicio-clientes.tar
 
       - name: Crear cluster Kubernetes simulado (kind) (IE10)
-        uses: helm/kind-action@v1.10.0
+        uses: helm/kind-action@0b5c88445f37b7e12a2ce1ecca7805b9046a74db # v1
         with:
           cluster_name: clientes-prod-cluster
 
       - name: Instalar Istio Service Mesh en el cluster (IE12)
         run: |
-          curl -L https://istio.io/downloadIstio | ISTIO_VERSION=1.24.2 sh -
+          ISTIO_TAR="istio-1.24.2-linux-amd64.tar.gz"
+          curl --proto '=https' --tlsv1.2 -fsSL \
+            "https://github.com/istio/istio/releases/download/1.24.2/${ISTIO_TAR}" \
+            -o "${ISTIO_TAR}"
+          echo "cb509ff134ace2dac4931a06c1bdff6ece48709a84ce7175278306d49d83a7d5  ${ISTIO_TAR}" | sha256sum -c -
+          tar -xzf "${ISTIO_TAR}"
           export PATH="$PWD/istio-1.24.2/bin:$PATH"
           istioctl install --set profile=default -y
           kubectl -n istio-system rollout status deployment/istiod --timeout=180s
