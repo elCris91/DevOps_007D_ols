@@ -4,7 +4,7 @@
 # ==============================================================================
 
 # Etapa 1: Descarga de dependencias y codigo fuente (cache de capas)
-FROM maven:3.9.9-eclipse-temurin-21-alpine AS builder
+FROM maven:3.10.0-eclipse-temurin-27-alpine AS builder
 WORKDIR /app
 COPY pom.xml .
 RUN mvn -B dependency:go-offline
