@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: clientes-prod
+  labels:
+    # Habilita la inyeccion automatica del sidecar Envoy de Istio en todos los pods del namespace
+    istio-injection: enabled
+    environment: production
+    app.kubernetes.io/part-of: microservicio-clientes

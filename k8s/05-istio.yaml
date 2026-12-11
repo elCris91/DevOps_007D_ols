@@ -1,0 +1,95 @@
+# ==============================================================================
+# Istio Service Mesh - Gestion de redes, resiliencia, mTLS y telemetria (IE12)
+# ==============================================================================
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: clientes-gateway
+  namespace: clientes-prod
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: cliente-app-vs
+  namespace: clientes-prod
+spec:
+  hosts:
+    - "*"
+  gateways:
+    - clientes-gateway
+  http:
+    - name: clientes-api-routes
+      match:
+        - uri:
+            prefix: /api/v1/clientes
+        - uri:
+            prefix: /actuator
+      route:
+        - destination:
+            host: cliente-app.clientes-prod.svc.cluster.local
+            subset: v1
+            port:
+              number: 8080
+      timeout: 10s
+      retries:
+        attempts: 3
+        perTryTimeout: 3s
+        retryOn: 5xx,connect-failure,refused-stream
+---
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: cliente-app-dr
+  namespace: clientes-prod
+spec:
+  host: cliente-app.clientes-prod.svc.cluster.local
+  trafficPolicy:
+    loadBalancer:
+      simple: ROUND_ROBIN
+    connectionPool:
+      tcp:
+        maxConnections: 100
+      http:
+        http1MaxPendingRequests: 50
+        maxRequestsPerConnection: 10
+    outlierDetection:
+      consecutive5xxErrors: 5
+      interval: 15s
+      baseEjectionTime: 30s
+      maxEjectionPercent: 50
+  subsets:
+    - name: v1
+      labels:
+        version: v1
+---
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: clientes-mtls
+  namespace: clientes-prod
+spec:
+  mtls:
+    mode: PERMISSIVE
+---
+apiVersion: telemetry.istio.io/v1
+kind: Telemetry
+metadata:
+  name: clientes-telemetry
+  namespace: clientes-prod
+spec:
+  metrics:
+    - providers:
+        - name: prometheus
+  accessLogging:
+    - providers:
+        - name: envoy
