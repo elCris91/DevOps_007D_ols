@@ -88,6 +88,16 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Configurar Java 21 y cache local de Maven
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Resolver dependencias en cache local ~/.m2 (evita rate-limit 429 en Trivy)
+        run: mvn -B dependency:resolve
+
       - name: Escaneo de secretos en repositorio con Gitleaks (bloquea si detecta fugas)
         run: |
           docker run --rm -v "${{ github.workspace }}:/repo" \
@@ -96,13 +106,16 @@ jobs:
 
       - name: Escaneo de dependencias Maven con Trivy (bloquea criticos reparables)
         run: |
-          docker run --rm -v "${{ github.workspace }}:/src" \
+          docker run --rm \
+            -v "${{ github.workspace }}:/src:ro" \
+            -v "$HOME/.m2:/root/.m2:ro" \
             aquasec/trivy:latest fs /src \
+            --scanners vuln --offline-scan \
             --severity CRITICAL --ignore-unfixed --exit-code 1
 
       - name: Escaneo de configuracion Kubernetes y Dockerfile con Trivy Config
         run: |
-          docker run --rm -v "${{ github.workspace }}:/src" \
+          docker run --rm -v "${{ github.workspace }}:/src:ro" \
             aquasec/trivy:latest config /src \
             --severity CRITICAL --exit-code 1
 
@@ -117,14 +130,6 @@ jobs:
         with:
           name: compliance-report-${{ github.sha }}
           path: compliance-report.md
-
-      - name: Configurar Java 21 para Snyk y SonarCloud
-        if: env.HAS_SNYK == 'true' || env.HAS_SONAR == 'true'
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-          cache: maven
 
       - name: Instalar Snyk CLI
         if: env.HAS_SNYK == 'true'
