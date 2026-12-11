@@ -56,6 +56,18 @@ Además, **Dependabot** revisa semanalmente las dependencias de Maven, la imagen
 
 `main` contiene solo código estable; `develop` es la rama de integración. Las nuevas funcionalidades van en `feature/<nombre-breve>` y las correcciones urgentes en `hotfix/<nombre-del-error>`, siempre integradas mediante Pull Request con revisión. Los commits siguen **Conventional Commits** (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`).
 
+# Pipeline de Integración Continua (CI/CD)
+El proyecto cuenta con un workflow de automatización mediante **GitHub Actions** (`.github/workflows/ci.yml`) para garantizar la integración continua del código:
+
+**Triggers (Desencadenadores):**
+  * `push` a la rama `develop`: Ejecución automática de integración continua ante cada cambio.
+  * `pull_request` a la rama `main`: Validación previa antes de fusionar código a producción.
+* **Etapas del Job (`build`):**
+  1. Ejecución sobre entorno virtual `ubuntu-latest`.
+  2. Descarga del código fuente mediante `actions/checkout@v3`.
+  3. Ejecución y simulación del pipeline de pruebas continuas.
+* **Estado:** Validado y funcional con estado exitoso en la pestaña **Actions**.
+
 ---
 
 ## Declaración de uso de Inteligencia Artificial
